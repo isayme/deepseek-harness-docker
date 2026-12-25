@@ -33,5 +33,31 @@ services:
         network_mode: service:deepseek-harness
         depends_on:
             - deepseek-harness
-
 ```
+
+## docker run
+
+Run these commands from the repository root. The bind mount paths use `$PWD`
+because `docker run -v` expects absolute host paths.
+
+```sh
+# The dsh container owns the network namespace and publishes port 80.
+# Inside that namespace dsh listens on 127.0.0.1:3080.
+docker run -d \
+    --name deepseek-harness \
+    --restart unless-stopped \
+    -p 3080:80 \
+    -v "$PWD/data:/home/node/.dsh" \
+    -v "$PWD/workspace:/home/node/Documents" \
+    isayme/dsh web --no-open
+
+# Join the dsh container's network namespace so Caddy can reach
+# 127.0.0.1:3080. Do not publish ports here: port mappings belong to the
+# container that owns the shared network namespace (deepseek-harness).
+docker run -d \
+    --name deepseek-harness-http \
+    --restart unless-stopped \
+    --net container:deepseek-harness \
+    caddy caddy reverse-proxy --from :80 --to 127.0.0.1:3080
+```
+
