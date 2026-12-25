@@ -12,7 +12,12 @@ env:
 
 jobs:
   main:
-    runs-on: ubuntu-latest
+    # Build on a native ARM64 runner to avoid emulating linux/arm64 with qemu-user.
+    # Node.js 26.14+ is PIE-linked and crashes with SIGILL under qemu-user arm64
+    # pointer-authentication emulation on x86_64 hosts with 5-level paging:
+    # - https://github.com/nodejs/node/issues/67386
+    # - https://github.com/hiero-ledger/hiero-mirror-node/issues/14873
+    runs-on: ubuntu-26.04-arm
     steps:
       - name: Checkout
         uses: actions/checkout@v7

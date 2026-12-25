@@ -9,7 +9,7 @@ services:
             - "3080:80"
         restart: unless-stopped
         volumes:
-            # dsh data
+            # DSH_HOME
             - ./data:/home/node/.dsh
             # default dsh workspace location
             - ./workspace:/home/node/Documents
