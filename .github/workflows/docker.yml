@@ -66,7 +66,7 @@ jobs:
           echo "tags=${tags}" >> "$GITHUB_OUTPUT"
       - name: Build and push @deepseek-ai/dsh ${{ steps.image_tags.outputs.version }}
         id: docker_build
-        uses: docker/build-push-action@v2
+        uses: docker/build-push-action@v7
         with:
           push: true
           platforms: |
