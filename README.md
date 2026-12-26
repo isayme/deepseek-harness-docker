@@ -1,4 +1,9 @@
 # Usage
+
+[![Docker Hub version](https://img.shields.io/docker/v/isayme/dsh?sort=semver&label=version)](https://hub.docker.com/r/isayme/dsh/tags)
+[![Docker image size](https://img.shields.io/docker/image-size/isayme/dsh?label=size)](https://hub.docker.com/r/isayme/dsh/tags)
+[![Docker Hub downloads](https://img.shields.io/docker/pulls/isayme/dsh?label=downloads)](https://hub.docker.com/r/isayme/dsh)
+
 ## docker compose
 ```
 services:
