@@ -15,6 +15,12 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # Serialize release runs across workflows and keep every pending item queued.
+  group: dsh-release
+  queue: max
+  cancel-in-progress: false
+
 env:
   NPM_PACKAGE: '@deepseek-ai/dsh'
   DOCKERHUB_REPO: isayme/dsh

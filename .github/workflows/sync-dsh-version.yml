@@ -10,7 +10,9 @@ permissions:
   contents: write
 
 concurrency:
-  group: sync-dsh-version
+  # Serialize release runs across workflows and keep every pending item queued.
+  group: dsh-release
+  queue: max
   cancel-in-progress: false
 
 env:
