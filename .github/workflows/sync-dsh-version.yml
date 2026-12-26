@@ -1,0 +1,81 @@
+name: Sync DeepSeek Harness Version
+
+on:
+  schedule:
+    # Check npm daily for new @deepseek-ai/dsh releases.
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-dsh-version
+  cancel-in-progress: false
+
+env:
+  NPM_PACKAGE: '@deepseek-ai/dsh'
+  VERSION_FILE: DSH_VERSION
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Sync and tag new @deepseek-ai/dsh versions
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          TARGET_BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          current=$(tr -d '[:space:]' < "$VERSION_FILE")
+          metadata=$(npm view "$NPM_PACKAGE" versions time --json)
+
+          if ! jq -e --arg current "$current" '.time[$current] != null' <<< "$metadata" >/dev/null; then
+            echo "::error::Recorded version $current was not found in npm registry metadata."
+            exit 1
+          fi
+
+          current_time=$(jq -r --arg current "$current" '.time[$current]' <<< "$metadata")
+          pending=$(jq -r --arg current_time "$current_time" '
+            .versions as $versions
+            | .time
+            | to_entries
+            | map(.key as $key | select($versions | index($key)))
+            | map(select(.value > $current_time))
+            | sort_by(.value, .key)
+            | .[].key
+          ' <<< "$metadata")
+
+          if [ -z "$pending" ]; then
+            echo "No new $NPM_PACKAGE versions after $current."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          while IFS= read -r version; do
+            [ -n "$version" ] || continue
+            echo "Releasing $NPM_PACKAGE $version"
+
+            printf '%s\n' "$version" > "$VERSION_FILE"
+            git add "$VERSION_FILE"
+            git commit -m "chore(dsh): release $version"
+            git tag "$version"
+
+            # Push the branch and this specific tag atomically. RefSpecs:
+            # - HEAD:refs/heads/<branch>: local HEAD -> remote branch
+            # - refs/tags/<version>: push only this tag
+            git push --atomic origin \
+              "HEAD:refs/heads/${TARGET_BRANCH}" \
+              "refs/tags/${version}"
+          done <<< "$pending"

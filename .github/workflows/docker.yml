@@ -1,17 +1,26 @@
 name: Build Docker Image
 
 on:
-  workflow_dispatch:
   push:
+    # Version tags are created by the scheduled sync workflow.
     tags:
-      - v*
+      - '*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Exact @deepseek-ai/dsh version to build'
+        required: true
+        type: string
+
+permissions:
+  contents: read
 
 env:
-  APP_NAME: "@isayme/dsh"
+  NPM_PACKAGE: '@deepseek-ai/dsh'
   DOCKERHUB_REPO: isayme/dsh
 
 jobs:
-  main:
+  build:
     # Build on a native ARM64 runner to avoid emulating linux/arm64 with qemu-user.
     # Node.js 26.14+ is PIE-linked and crashes with SIGILL under qemu-user arm64
     # pointer-authentication emulation on x86_64 hosts with 5-level paging:
@@ -21,6 +30,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v4
       - name: Set up Docker Buildx
@@ -30,9 +43,22 @@ jobs:
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - name: Generate App Version
-        run: echo APP_VERSION=`git describe --tags --always | sed "s/v//"` >> $GITHUB_ENV
-      - name: Build and push
+      - name: Resolve image tags
+        id: image_tags
+        env:
+          VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+        run: |
+          set -euo pipefail
+          latest=$(npm view "$NPM_PACKAGE" dist-tags.latest)
+
+          tags="${DOCKERHUB_REPO}:${VERSION}"
+          if [ "${VERSION}" = "${latest}" ]; then
+            tags="${tags},${DOCKERHUB_REPO}:latest"
+          fi
+
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tags=${tags}" >> "$GITHUB_OUTPUT"
+      - name: Build and push @deepseek-ai/dsh ${{ steps.image_tags.outputs.version }}
         id: docker_build
         uses: docker/build-push-action@v2
         with:
@@ -41,11 +67,8 @@ jobs:
             linux/amd64
             linux/arm64/v8
           build-args: |
-            APP_NAME=${{ env.APP_NAME }}
-            APP_VERSION=${{ env.APP_VERSION }}
-          tags: |
-            ${{ env.DOCKERHUB_REPO }}:${{ env.APP_VERSION }}
-            ${{ env.DOCKERHUB_REPO }}:latest
+            DSH_VERSION=${{ steps.image_tags.outputs.version }}
+          tags: ${{ steps.image_tags.outputs.tags }}
       - name: Update Docker Hub description
         uses: peter-evans/dockerhub-description@v5
         with:

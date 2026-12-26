@@ -2,6 +2,10 @@
 # Node 26 satisfies @deepseek-ai/dsh's engines requirement (>=26.13.1).
 FROM node:26-slim
 
+# Override this build argument in CI to install an exact npm release.
+ARG DSH_VERSION=latest
+LABEL org.opencontainers.image.version="${DSH_VERSION}"
+
 # git, ripgrep, and xdg-user-dir (from xdg-user-dirs) are used at runtime:
 # the first two by dsh's workspace/agent tools, the latter for user directories.
 RUN apt-get update \
@@ -11,7 +15,7 @@ RUN apt-get update \
 # Install the dsh CLI globally.
 # pnpm is installed as well because `dsh plugin` delegates package management to pnpm.
 # bun is installed as well because some plugin use bun
-RUN npm install -g @deepseek-ai/dsh pnpm bun \
+RUN npm install -g "@deepseek-ai/dsh@${DSH_VERSION}" pnpm bun \
     && npm cache clean --force
 
 # Run as the unprivileged user so dsh writes its home data under /home/node.
