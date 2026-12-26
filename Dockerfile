@@ -1,6 +1,6 @@
 # DeepSeek Harness (dsh) runtime image.
 # Node 26 satisfies @deepseek-ai/dsh's engines requirement (>=26.13.1).
-FROM node:26-slim
+FROM node:26
 
 # Override this build argument in CI to install an exact npm release.
 ARG DSH_VERSION=latest
