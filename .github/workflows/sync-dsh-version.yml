@@ -25,6 +25,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # Do not keep the default GITHUB_TOKEN credentials in git config;
+          # pushes use GH_TOKEN below so tag pushes trigger other workflows.
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -62,8 +66,18 @@ jobs:
             exit 0
           fi
 
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Missing GH_TOKEN secret. Tag pushes must use a PAT so they trigger the Docker build workflow."
+            exit 1
+          fi
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Authenticate git push with GH_TOKEN. GITHUB_TOKEN pushes do not
+          # trigger other workflows, so the Docker build would not start.
+          basic_auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ${basic_auth}"
 
           while IFS= read -r version; do
             [ -n "$version" ] || continue
