@@ -62,6 +62,10 @@ jobs:
             tags="${tags},${DOCKERHUB_REPO}:latest"
           fi
 
+          echo "npm ${env.NPM_PACKAGE} latest = ${latest}"
+          echo "tags = ${tags}"
+          echo "build version = ${VERSION}"
+
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "tags=${tags}" >> "$GITHUB_OUTPUT"
       - name: Build and push @deepseek-ai/dsh ${{ steps.image_tags.outputs.version }}
