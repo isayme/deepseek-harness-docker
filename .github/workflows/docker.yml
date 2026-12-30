@@ -62,7 +62,7 @@ jobs:
             tags="${tags},${DOCKERHUB_REPO}:latest"
           fi
 
-          echo "npm ${env.NPM_PACKAGE} latest = ${latest}"
+          echo "npm ${{ env.NPM_PACKAGE }} latest = ${latest}"
           echo "tags = ${tags}"
           echo "build version = ${VERSION}"
 
